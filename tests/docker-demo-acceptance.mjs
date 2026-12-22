@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+if(!process.argv.includes('--synthetic-demo'))throw Error('Use only with isolated synthetic data --synthetic-demo');
+process.loadEnvFile('.env.docker-demo');
+const base='http://127.0.0.1:4110';
+const ready=await (await fetch(base+'/ready')).json();
+assert.deepEqual(ready,{mode:'LOCAL',database:'postgres-encrypted-state',fabric:'not-connected',syntheticOnly:true});
+assert.match(await (await fetch(base+'/')).text(),/TrustHub/i);
+const request=async(path,actor,body,expected=200)=>{
+ const res=await fetch(base+'/api/v1'+path,{method:body===undefined?'GET':'POST',headers:{...(actor?{cookie:actor.cookie,'x-csrf-token':actor.csrf}:{}),...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(45000)});
+ assert.equal(res.status,expected,path);return {...await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};
+};
+const login=(role)=>request('/login',undefined,{email:role+'@trusthub.test',password:process.env['DEMO_PASSWORD_'+role.toUpperCase()]});
+const c=await login('customer'),a=await login('issuer'),b=await login('verifier'),audit=await login('auditor');
+try{
+ const prior=await request('/state',c);
+ assert.equal(prior.applications.length,0,'Only run once on a fresh Docker demo');
+ const data=await readFile(new URL('./fixtures/synthetic-ocr.png',import.meta.url));
+ const ocr=await request('/documents/ocr',c,{data:data.toString('base64'),synthetic:true});assert.match(ocr.ocr,/SYNTHETIC TEST DOCUMENT/i);
+ const application=await request('/applications',c,{});
+ await request('/applications/'+application.id+'/approve',b,{},403);
+ const issued=await request('/applications/'+application.id+'/approve',a,{});assert.equal(issued.mode,'LOCAL');
+ const target={subject:c.user.id,purpose:'Age eligibility'};
+ await request('/requests',b,{...target,claims:['Full address']},422);
+ const r=await request('/requests',b,{...target,claims:['Age over 18','KYC verified']});
+ await request('/requests/'+r.id+'/grant',c,{claims:['Age over 18']});
+ const challenge=await request('/requests/'+r.id+'/challenge',b,{});
+ assert.match(challenge.qr,/^data:image\/png;base64,/);
+ const v=await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce});
+ assert.deepEqual(v.claims,{'Age over 18':'Yes'});assert.equal(v.receipt.mode,'LOCAL');
+ await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce},403);
+ const revoke=await request('/requests',b,{...target,claims:['KYC verified']});
+ await request('/requests/'+revoke.id+'/grant',c,{claims:['KYC verified']});
+ await request('/requests/'+revoke.id+'/revoke',c,{});
+ await request('/requests/'+revoke.id+'/challenge',b,{},403);
+ const credit=await request('/requests',b,{subject:c.user.id,purpose:'Credit sandbox',claims:['KYC verified']});
+ await request('/requests/'+credit.id+'/grant',c,{claims:['KYC verified']});
+ const creditNonce=await request('/requests/'+credit.id+'/challenge',b,{});
+ await request('/requests/'+credit.id+'/disclose',b,{nonce:creditNonce.nonce});
+ const result=await request('/credit/check',b,{request:credit.id});assert.equal(result.readyForHumanReview,true);assert.equal(result.decision,'NOT MADE');
+ const anchor=await request('/audit/anchor',audit,{});
+ const verified=await request('/audit/anchors/'+anchor.ref+'/verify',audit);
+ assert.equal(verified.localValid,true);assert.equal(verified.fabricVerified,false);
+ console.log(JSON.stringify({passed:true,mode:'LOCAL',database:'postgres-encrypted-state',ocr:true,roles:true,consent:true,revocation:true,replayRejected:true,privacyFirewall:true,audit:true,creditSandbox:true,realBlockchain:false}));
+}finally{for(const actor of [c,a,b,audit])await request('/logout',actor,{}).catch(()=>{})}
