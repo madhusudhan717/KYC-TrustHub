@@ -50,3 +50,12 @@ Run npm run build and npm test; tests/core-completion.test.mjs covers positive/n
 References: IETF [RFC 9901](https://www.rfc-editor.org/rfc/rfc9901.html), especially 4.1.2, 4.3 and 7.3; [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html); W3C [Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/).
 
 Never upload real KYC records. Academic prototype only; not production banking, formal interoperability or security certification.
+
+
+### Observed online update (22 December 2026)
+
+- Reviewed feature commit 948aad1 and backup/upgrade helper published to main.
+- On the existing free Codespace, created and verified encrypted PostgreSQL dump before replacing only the API container. Existing environment, identities, database volume and Fabric network were preserved.
+- Updated Docker API image built successfully. Private HTTPS /ready independently returned FABRIC, postgres-encrypted-state, connected, syntheticOnly=true; /health returned status=ok. Deployed live.js SHA-256 matched source.
+- No new mutating Fabric acceptance run against the populated demo; fresh isolated acceptance fixture is included. Earlier Fabric receipt acceptance remains verified by the existing report.
+- GitHub spending cap remains zero; only application port 4111 forwarded, no public access change.
