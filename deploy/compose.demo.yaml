@@ -1,0 +1,38 @@
+﻿name: trusthub-demo
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: trusthub
+      POSTGRES_USER: trusthub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate private demo configuration}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trusthub -d trusthub"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  api:
+    image: kyc-trusthub:local-test
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env.docker-demo
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 4100
+      ALLOW_HTTP_CONTAINER: "true"
+      SECURE_COOKIE: "false"
+      LEDGER_MODE: LOCAL
+      DATABASE_URL: ${DATABASE_URL:?Generate private demo configuration}
+    ports:
+      - "127.0.0.1:4110:4100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  database:

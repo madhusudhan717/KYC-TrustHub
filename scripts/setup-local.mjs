@@ -1,0 +1,3 @@
+import {randomBytes} from 'node:crypto';import {writeFile} from 'node:fs/promises';
+const key=randomBytes(32).toString('base64'),pw=randomBytes(18).toString('base64url');
+try{await writeFile('.env','STORE_KEY='+key+'\nDEMO_PASSWORD='+pw+'\nLEDGER_MODE=LOCAL\nAPI_PORT=4100\nAPI_HOST=127.0.0.1\nSTORE_FILE=./var/trusthub.enc\n',{flag:'wx',mode:0o600});console.log('Generated private .env. Sign in with customer@trusthub.test, issuer@trusthub.test, verifier@trusthub.test, admin@trusthub.test or auditor@trusthub.test and the DEMO_PASSWORD in .env. LOCAL mode only.');}catch(e){if(e.code==='EEXIST')console.log('.env already exists; not overwritten.');else throw e}

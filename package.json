@@ -1,0 +1,23 @@
+{
+  "name": "kyc-trusthub",
+  "version": "0.2.0",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/domain"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "preview": "node scripts/serve-preview.mjs",
+    "dev:web": "npm run dev --workspace @trusthub/web",
+    "dev:api": "npm run dev --workspace @trusthub/api",
+    "build": "npm run build --workspace @trusthub/domain && npm run build --workspace @trusthub/api && npm run build --workspace @trusthub/web",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "start:local": "node --env-file=.env apps/api/dist/index.js",
+    "test:integration": "node --test tests/integration.test.mjs"
+  }
+}

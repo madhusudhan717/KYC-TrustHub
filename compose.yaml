@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trusthub}
+      POSTGRES_USER: ${POSTGRES_USER:-trusthub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local development password in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - trusthub_db:/var/lib/postgresql/data
+      - ./infra/postgres/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER:-trusthub} -d ${POSTGRES_DB:-trusthub}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  trusthub_db:

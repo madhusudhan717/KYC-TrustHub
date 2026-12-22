@@ -1,0 +1,46 @@
+name: trusthub-fabric-local
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: trusthub
+      POSTGRES_USER: trusthub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate Fabric env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trusthub -d trusthub"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    user: "${APP_UID:?Set APP_UID}:${APP_GID:?Set APP_GID}"
+    env_file: ../.env.fabric-local
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 4100
+      ALLOW_HTTP_CONTAINER: "true"
+      SECURE_COOKIE: "false"
+      LEDGER_MODE: FABRIC
+      DATABASE_URL: ${DATABASE_URL:?Generate Fabric env}
+    volumes:
+      - ../secrets/fabric-local:/fabric/identities:ro
+    networks:
+      - default
+      - fabric
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4111:4100"
+volumes:
+  database:
+networks:
+  fabric:
+    external: true
+    name: fabric_test
