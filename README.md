@@ -60,4 +60,9 @@ Source project only, no database dump or private user documents. See `.gitignore
 In an academic demo account, use Account security to enroll an authenticator app. Save access to the authenticator; no recovery service exists yet. The login form accepts a six-digit code if enrolled. Never use real personal information.
 
 ## Verified local Fabric deployment
-See docs/VERIFIED_FABRIC_REPORT.md for tested functionality and real synthetic transaction receipts. Open http://127.0.0.1:4111 on the deployed laptop. Public hosting and GitHub push are separate pending steps.
+See docs/VERIFIED_FABRIC_REPORT.md for tested functionality and real synthetic transaction receipts. Open http://127.0.0.1:4111 on the deployed laptop. The source is published to GitHub; permanent public hosting remains a separate step.
+
+
+## Verified temporary cloud demo
+
+See [Codespaces setup](docs/CODESPACES.md) and [verified cloud demo report](docs/VERIFIED_CODESPACES_REPORT.md). GitHub Codespaces synthetic Fabric acceptance and private HTTPS readiness were verified on December 22, 2026. This is a limited development/test environment, not permanent hosting.
