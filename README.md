@@ -58,3 +58,6 @@ Source project only, no database dump or private user documents. See `.gitignore
 
 ## Optional authenticator security
 In an academic demo account, use Account security to enroll an authenticator app. Save access to the authenticator; no recovery service exists yet. The login form accepts a six-digit code if enrolled. Never use real personal information.
+
+## Verified local Fabric deployment
+See docs/VERIFIED_FABRIC_REPORT.md for tested functionality and real synthetic transaction receipts. Open http://127.0.0.1:4111 on the deployed laptop. Public hosting and GitHub push are separate pending steps.
