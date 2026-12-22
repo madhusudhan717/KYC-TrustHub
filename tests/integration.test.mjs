@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHolderFixture,presentFixture} from './holder-fixture.mjs';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
@@ -26,7 +27,8 @@ test('authenticated full local synthetic workflow',async()=>{
     const ocr=await request('/documents/ocr',c,{data:png.toString('base64'),synthetic:true});
     assert.match(ocr.ocr,/SYNTHETIC TEST DOCUMENT/i);
   }
-  const app=await request('/applications',c,{});
+  const holder=createHolderFixture();
+  const app=await request('/applications',c,{holderJwk:holder.publicJwk});
   await request('/applications/'+app.id+'/approve',b,{},403);
   const cred=await request('/applications/'+app.id+'/approve',a,{});
   assert.equal(cred.version,1);assert.equal(cred.mode,'LOCAL');
@@ -37,6 +39,7 @@ test('authenticated full local synthetic workflow',async()=>{
   await request('/requests/'+r.id+'/grant',c,{claims:['Age over 18']});
   const challenge=await request('/requests/'+r.id+'/challenge',b,{});
   assert.match(challenge.qr,/^data:image\/png;base64,/);
+  await presentFixture(request,c,r.id,holder);
   const disclosure=await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce});
   assert.deepEqual(disclosure.claims,{'Age over 18':'Yes'});assert.equal(disclosure.receipt.mode,'LOCAL');
   await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce},403);
@@ -46,7 +49,7 @@ test('authenticated full local synthetic workflow',async()=>{
   await request('/requests/'+r2.id+'/challenge',b,{},403);
   const r3=await request('/requests',b,{...target,claims:['KYC verified']});
   await request('/requests/'+r3.id+'/grant',c,{claims:['KYC verified']});
-  const app2=await request('/applications',c,{});
+  const app2=await request('/applications',c,{holderJwk:holder.publicJwk});
   const cred2=await request('/applications/'+app2.id+'/approve',a,{});
   assert.equal(cred2.version,2);
   await request('/requests/'+r3.id+'/challenge',b,{},403);

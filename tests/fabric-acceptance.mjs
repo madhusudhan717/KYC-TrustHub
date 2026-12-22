@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHolderFixture,presentFixture} from './holder-fixture.mjs';
 if (!process.argv.includes('--synthetic-demo')) {
   console.error('Explicit --synthetic-demo required; use isolated academic test network only.');
   process.exit(2);
@@ -25,7 +26,8 @@ const c=await login('customer'),a=await login('issuer'),b=await login('verifier'
 assert.equal(a.user.org,'Org1MSP');assert.equal(b.user.org,'Org2MSP');
 await send('/state',undefined,undefined,401);
 await send('/documents/sample',c,{});
-const application=await send('/applications',c,{});
+const holder=createHolderFixture();
+const application=await send('/applications',c,{holderJwk:holder.publicJwk});
 await send('/applications/'+application.id+'/approve',b,{},403);
 const issued=await send('/applications/'+application.id+'/approve',a,{});
 assert.equal(issued.mode,'FABRIC');tx(issued.receipt,'Issuance');
@@ -36,6 +38,7 @@ await send('/requests/'+first.id+'/grant',c,{claims:['Legal name']},400);
 await send('/requests/'+first.id+'/grant',c,{claims:['Age over 18']});
 const challenge=await send('/requests/'+first.id+'/challenge',b,{});
 assert.ok(challenge.qr.startsWith('data:image/png;base64,'));
+await presentFixture(send,c,first.id,holder);
 const disclosed=await send('/requests/'+first.id+'/disclose',b,{nonce:challenge.nonce});
 assert.deepEqual(disclosed.claims,{'Age over 18':'Yes'});
 assert.equal(disclosed.receipt.mode,'FABRIC');tx(disclosed.receipt.transactionId,'Disclosure');
@@ -44,7 +47,7 @@ const second=await send('/requests',b,{...req,claims:['KYC verified']});
 await send('/requests/'+second.id+'/grant',c,{claims:['KYC verified']});
 await send('/requests/'+second.id+'/revoke',c,{});
 await send('/requests/'+second.id+'/challenge',b,{},403);
-const replacement=await send('/applications',c,{});
+const replacement=await send('/applications',c,{holderJwk:holder.publicJwk});
 const updated=await send('/applications/'+replacement.id+'/approve',a,{});
 assert.equal(updated.version,issued.version+1);tx(updated.receipt,'Replacement');
 const anchor=await send('/audit/anchor',audit,{});tx(anchor.receipt,'Audit anchor'); const verifiedAnchor=await send('/audit/anchors/'+anchor.ref+'/verify',audit); assert.equal(verifiedAnchor.fabricVerified,true,'Audit anchor must match on both peers');

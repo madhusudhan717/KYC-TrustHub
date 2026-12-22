@@ -66,3 +66,6 @@ See docs/VERIFIED_FABRIC_REPORT.md for tested functionality and real synthetic t
 ## Verified temporary cloud demo
 
 See [Codespaces setup](docs/CODESPACES.md) and [verified cloud demo report](docs/VERIFIED_CODESPACES_REPORT.md). GitHub Codespaces synthetic Fabric acceptance and private HTTPS readiness were verified on December 22, 2026. This is a limited development/test environment, not permanent hosting.
+
+## Core completion upgrade
+See [core completion](docs/CORE_COMPLETION.md) for device-held SD-JWT binding, retention and OCR correction, Privacy Firewall version history, and scoped credential notifications. Newly issued credentials require a browser-generated P-256 public key. Create the bank challenge, refresh and sign in customer Permissions on the original device, then reopen/redeem the challenge at the bank. Legacy credentials need fresh applications for new requests. Never use actual identity data.

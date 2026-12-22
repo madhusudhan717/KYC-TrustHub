@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHolderFixture,presentFixture} from './holder-fixture.mjs';
 import {readFile} from 'node:fs/promises';
 if(!process.argv.includes('--synthetic-demo'))throw Error('Use only with isolated synthetic data --synthetic-demo');
 process.loadEnvFile('.env.docker-demo');
@@ -17,7 +18,8 @@ try{
  assert.equal(prior.applications.length,0,'Only run once on a fresh Docker demo');
  const data=await readFile(new URL('./fixtures/synthetic-ocr.png',import.meta.url));
  const ocr=await request('/documents/ocr',c,{data:data.toString('base64'),synthetic:true});assert.match(ocr.ocr,/SYNTHETIC TEST DOCUMENT/i);
- const application=await request('/applications',c,{});
+ const holder=createHolderFixture();
+ const application=await request('/applications',c,{holderJwk:holder.publicJwk});
  await request('/applications/'+application.id+'/approve',b,{},403);
  const issued=await request('/applications/'+application.id+'/approve',a,{});assert.equal(issued.mode,'LOCAL');
  const target={subject:c.user.id,purpose:'Age eligibility'};
@@ -26,6 +28,7 @@ try{
  await request('/requests/'+r.id+'/grant',c,{claims:['Age over 18']});
  const challenge=await request('/requests/'+r.id+'/challenge',b,{});
  assert.match(challenge.qr,/^data:image\/png;base64,/);
+ await presentFixture(request,c,r.id,holder);
  const v=await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce});
  assert.deepEqual(v.claims,{'Age over 18':'Yes'});assert.equal(v.receipt.mode,'LOCAL');
  await request('/requests/'+r.id+'/disclose',b,{nonce:challenge.nonce},403);
@@ -36,6 +39,7 @@ try{
  const credit=await request('/requests',b,{subject:c.user.id,purpose:'Credit sandbox',claims:['KYC verified']});
  await request('/requests/'+credit.id+'/grant',c,{claims:['KYC verified']});
  const creditNonce=await request('/requests/'+credit.id+'/challenge',b,{});
+ await presentFixture(request,c,credit.id,holder);
  await request('/requests/'+credit.id+'/disclose',b,{nonce:creditNonce.nonce});
  const result=await request('/credit/check',b,{request:credit.id});assert.equal(result.readyForHumanReview,true);assert.equal(result.decision,'NOT MADE');
  const anchor=await request('/audit/anchor',audit,{});
